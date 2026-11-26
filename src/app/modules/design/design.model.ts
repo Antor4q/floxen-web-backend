@@ -34,7 +34,7 @@ const designSchema = new Schema<IDesign>(
 );
 
 
-designSchema.pre("save",async function(){
+designSchema.pre("validate",async function(){
     if(this.title){
         const baseSlug = this.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
            let slug = baseSlug;
