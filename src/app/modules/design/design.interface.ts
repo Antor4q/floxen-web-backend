@@ -26,6 +26,31 @@ export interface IFileAsset {
   size?: number;
 }
 
+// export interface IDesign {
+//   title: string;
+//   slug: string;
+//   description: string;
+//   category: DesignCategory;
+//   thumbnail: IFileAsset;
+//   previewVideo: IFileAsset;
+
+//   prompt: string;
+//   sourceFile: IFileAsset;
+//   tags: string[];
+//   technologies: string[];
+
+//   isFree: boolean;
+//   status: DesignStatus;
+//   author: Types.ObjectId;
+
+//   views: number;
+//   likesCount: number;
+//   downloadsCount: number;
+//   promptCopiesCount: number;
+
+//   createdAt: Date;
+//   updatedAt: Date;
+// }
 export interface IDesign {
   title: string;
   slug: string;
