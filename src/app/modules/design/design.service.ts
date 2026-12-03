@@ -86,11 +86,19 @@ const getAllDesignAdmin = async (query: Record<string, string>) => {
   .sort()
   .fields()
   .paginate()
-  .build();
+  
+
+  // const meta = await queryBuilder.getMeta();
+
+  const [data, meta] = await Promise.all([
+    designs.build(),
+    queryBuilder.getMeta()
+
+  ]);
 
   return {
-    designs,
-   
+   data,
+   meta
   };
 };
 // ------------------------------------------------------------------

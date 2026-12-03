@@ -27,8 +27,8 @@ const getAllDesignAdmin = catchAsync(async (req: Request, res: Response) => {
     statusCode: httpStatus.OK,
     success: true,
     message: "Designs retrieved successfully",
-    data: result.designs,
-   
+    data: result.data,
+   meta: result.meta
   });
 });
 const getAllDesign = catchAsync(async (req: Request, res: Response) => {

@@ -56,4 +56,14 @@ export class QueryBuilder<T> {
   build(){
     return this.modelQuery;
   }
+
+  async getMeta() {
+    const totalDocuments = await this.modelQuery.model.countDocuments()
+    const page = Number(Number(this.query.page) || 1);
+    const limit = Number(Number(this.query.limit) || 10);
+    const totalPage = Math.ceil(totalDocuments / limit);
+    return {
+        page, limit, total: totalDocuments, totalPage
+    }
+  }
 }
