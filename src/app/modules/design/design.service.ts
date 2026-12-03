@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-dynamic-delete */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { JwtPayload } from "jsonwebtoken";
 import httpStatus from "http-status-codes";
 import AppError from "../../errorHelpers/appError";
@@ -11,6 +13,9 @@ import {
 import { DesignStatus, IDesign, IFileAsset } from "./design.interface";
 import { Design } from "./design.model";
 import { User } from "../user/user.model";
+
+import { designSearchbleFields } from "./design.contants";
+import { QueryBuilder } from "../../utils/queryBuilder";
 
 type UploadedFiles = Record<string, Express.Multer.File[]> | undefined;
 
@@ -71,6 +76,23 @@ const createDesign = async (
   }
 };
 
+
+
+const getAllDesignAdmin = async (query: Record<string, string>) => {
+  const queryBuilder = new QueryBuilder(Design.find(), query);
+  const designs = await queryBuilder
+  .search(designSearchbleFields)
+  .filter()
+  .sort()
+  .fields()
+  .paginate()
+  .build();
+
+  return {
+    designs,
+   
+  };
+};
 // ------------------------------------------------------------------
 // GET ALL (public: shudhu PUBLISHED, prompt/source chhara)
 // ------------------------------------------------------------------
@@ -228,6 +250,7 @@ const downloadDesign = async (slug: string, decodedToken: JwtPayload) => {
 export const DesignServices = {
   createDesign,
   getAllDesign,
+  getAllDesignAdmin,
   getSingleDesign,
   updateDesign,
   deleteDesign,

@@ -21,6 +21,16 @@ const createDesign = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getAllDesignAdmin = catchAsync(async (req: Request, res: Response) => {
+  const result = await DesignServices.getAllDesignAdmin(req.query as Record<string, string>);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Designs retrieved successfully",
+    data: result.designs,
+   
+  });
+});
 const getAllDesign = catchAsync(async (req: Request, res: Response) => {
   const result = await DesignServices.getAllDesign(req.query);
   sendResponse(res, {
@@ -82,6 +92,7 @@ const downloadDesign = catchAsync(async (req: Request, res: Response) => {
 export const DesignControler = {
   createDesign,
   getAllDesign,
+  getAllDesignAdmin,
   getSingleDesign,
   updateDesign,
   deleteDesign,

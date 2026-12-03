@@ -30,6 +30,7 @@ router.delete(
   checkAuth(Role.ADMIN, Role.SUPER_ADMIN),
   DesignControler.deleteDesign
 );
+router.get("/admin/all-design", DesignControler.getAllDesignAdmin);
 
 // ---------- Public ----------
 router.get("/all-design", DesignControler.getAllDesign);
