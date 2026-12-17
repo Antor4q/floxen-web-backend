@@ -31,6 +31,7 @@ const getAllDesignAdmin = catchAsync(async (req: Request, res: Response) => {
    meta: result.meta
   });
 });
+// ----done----
 const getAllDesign = catchAsync(async (req: Request, res: Response) => {
   const result = await DesignServices.getAllDesign(req.query);
   sendResponse(res, {
@@ -44,6 +45,7 @@ const getAllDesign = catchAsync(async (req: Request, res: Response) => {
 
 const getSingleDesign = catchAsync(async (req: Request, res: Response) => {
   const design = await DesignServices.getSingleDesign(req.params.slug as string);
+
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -76,6 +78,22 @@ const deleteDesign = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getDesignStats = catchAsync(async (req, res) => {
+  const result = await DesignServices.getDesignStats();
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Design stats retrieved successfully",
+    data: result,
+  });
+});
+
+export const DesignController = {
+  // ...ager gulo
+  getDesignStats,
+};
+
 const downloadDesign = catchAsync(async (req: Request, res: Response) => {
   const result = await DesignServices.downloadDesign(
     req.params.slug as string,
@@ -94,6 +112,7 @@ export const DesignControler = {
   getAllDesign,
   getAllDesignAdmin,
   getSingleDesign,
+  getDesignStats,
   updateDesign,
   deleteDesign,
   downloadDesign,

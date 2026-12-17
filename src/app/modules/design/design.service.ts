@@ -142,14 +142,14 @@ const getSingleDesign = async (slug: string) => {
     { $inc: { views: 1 } },
     { new: true }
   )
-    .select("+prompt") // sourceFile kokhono expose korbo na
-    .populate("author", "name avatar");
+    .select("-prompt -sourceFile") // kokhono expose hobe na
+    .populate("author", "name avatar")
+    .lean();
 
   if (!design) {
     throw new AppError(httpStatus.NOT_FOUND, "This design does not exist");
   }
 
-  // TODO: premium gating lagle isFree false hole prompt hide koro
   return design;
 };
 
@@ -224,6 +224,46 @@ const deleteDesign = async (id: string) => {
   return null;
 };
 
+
+// design stats
+const getDesignStats = async () => {
+  const result = await Design.aggregate<{
+    _id: DesignStatus;
+    count: number;
+    views: number;
+  }>([
+    {
+      $group: {
+        _id: "$status",
+        count: { $sum: 1 },
+        views: { $sum: "$views" },
+      },
+    },
+  ]);
+
+  const stats = {
+    total: 0,
+    PUBLISHED: 0,
+    DRAFT: 0,
+    ARCHIVED: 0,
+    totalViews: 0,
+  };
+
+  result.forEach(({ _id, count, views }) => {
+    stats[_id] = count;
+    stats.total += count;
+    stats.totalViews += views;
+  });
+
+  return stats;
+};
+
+// export object-e getDesignStats add koro
+export const DesignService = {
+  // ...ager gulo
+  getDesignStats,
+};
+
 // ------------------------------------------------------------------
 // DOWNLOAD (access check + signed, expiring link)
 // ------------------------------------------------------------------
@@ -260,6 +300,7 @@ export const DesignServices = {
   getAllDesign,
   getAllDesignAdmin,
   getSingleDesign,
+  getDesignStats,
   updateDesign,
   deleteDesign,
   downloadDesign,
