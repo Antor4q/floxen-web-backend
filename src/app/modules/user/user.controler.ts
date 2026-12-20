@@ -17,13 +17,14 @@ const createUser = catchAsync( async(req: Request, res: Response) => {
     })
 })
 const getAllUsers = catchAsync( async(req: Request, res: Response) => {
-    const users = await userService.getAllUsers()
+    const result = await userService.getAllUsers(req.query as Record<string, string>)
 
     sendResponse(res, {
         statusCode: httpStatus.OK,
         success: true,
         message: "Users retrived successfully",
-        data:users
+        data: result.data,
+        meta: result.meta
     })
 })
 const getMe = catchAsync(async(req: Request, res: Response, next: NextFunction)=>{
