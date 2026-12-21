@@ -27,6 +27,17 @@ const getAllUsers = catchAsync( async(req: Request, res: Response) => {
         meta: result.meta
     })
 })
+const getAllUsersN = catchAsync( async(req: Request, res: Response) => {
+    const result = await userService.getAllUsersN()
+
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: "Users retrived successfully",
+        data: result.data,
+      
+    })
+})
 const getMe = catchAsync(async(req: Request, res: Response, next: NextFunction)=>{
     const decodedToken = req.user as JwtPayload;
 
@@ -85,6 +96,7 @@ const deleteUser = catchAsync( async(req: Request, res: Response) => {
 export const UserControllers = {
     createUser,
     getAllUsers,
+    getAllUsersN,
     getSingleUser,
     getMe,
     // updateUser,

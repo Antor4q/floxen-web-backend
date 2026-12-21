@@ -58,12 +58,14 @@ export class QueryBuilder<T> {
   }
 
   async getMeta() {
-    const totalDocuments = await this.modelQuery.model.countDocuments()
-    const page = Number(Number(this.query.page) || 1);
-    const limit = Number(Number(this.query.limit) || 10);
-    const totalPage = Math.ceil(totalDocuments / limit);
-    return {
-        page, limit, total: totalDocuments, totalPage
-    }
-  }
+  // list-er filter diye count, tahole total ar data milbe
+  const totalDocuments = await this.modelQuery.model.countDocuments(
+    this.modelQuery.getFilter()
+  );
+  const page = Number(this.query.page) || 1;
+  const limit = Number(this.query.limit) || 10;
+  const totalPage = Math.ceil(totalDocuments / limit);
+
+  return { page, limit, total: totalDocuments, totalPage };
+}
 }

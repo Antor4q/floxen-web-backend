@@ -55,6 +55,14 @@ const getAllUsers = async (query: Record<string, string>) => {
    meta
   };
 }
+const getAllUsersN = async () => {
+  const users = await User.find();
+  return {
+    data: users,
+    
+  };
+}
+  
 
 const getSingleUser = async(slug: string) => {
     const user = await User.findOne({slug}).select("-pasword")
@@ -160,6 +168,7 @@ const deleteUser = async (userId: string, decodedToken: JwtPayload) => {
 export const userService = {
     createUser,
     getAllUsers,
+    getAllUsersN,
     getSingleUser,
     getMe,
     // updateUser,

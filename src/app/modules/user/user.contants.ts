@@ -1,4 +1,4 @@
 export const userSearchableFields = [
-    "Name",
-    "Email"
+    "name",
+    "email"
 ]
