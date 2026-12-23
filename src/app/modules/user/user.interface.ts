@@ -26,6 +26,8 @@ export interface IUser {
    
     picture?:string;
     isDeleted?:boolean;
+    deletedAt?:Date;
+    deletedBy?:string;
     isActive?: IsActive;
     isVerified?:boolean;
     role: Role;

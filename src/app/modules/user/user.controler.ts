@@ -27,17 +27,7 @@ const getAllUsers = catchAsync( async(req: Request, res: Response) => {
         meta: result.meta
     })
 })
-const getAllUsersN = catchAsync( async(req: Request, res: Response) => {
-    const result = await userService.getAllUsersN()
 
-    sendResponse(res, {
-        statusCode: httpStatus.OK,
-        success: true,
-        message: "Users retrived successfully",
-        data: result.data,
-      
-    })
-})
 const getMe = catchAsync(async(req: Request, res: Response, next: NextFunction)=>{
     const decodedToken = req.user as JwtPayload;
 
@@ -62,33 +52,39 @@ const getSingleUser = catchAsync( async(req: Request, res: Response) => {
         data:user
     })
 })
-// const updateUser = catchAsync( async(req: Request, res: Response) => {
-//     const userId = req.params.id
-//     const payload = req.body
-//     const verifiedToken = req.user
-//     console.log("uid", userId, payload, verifiedToken)
-//     const user = await userService.updateUser(userId as string , payload, verifiedToken as JwtPayload)
+const updateUserStatus = catchAsync(async (req: Request, res: Response) => {
+  const result = await userService.updateUserStatus(
+    req.params.id as string,
+    req.body,
+    req.user as JwtPayload
+  );
 
-//     sendResponse(res, {
-//         statusCode: httpStatus.OK,
-//         success: true,
-//         message: "Userd retrived successfully",
-//         data:user
-//     })
-// })
-const deleteUser = catchAsync( async(req: Request, res: Response) => {
-    const userId = req.params.id
-    
-    const verifiedToken = req.user
-    const user = await userService.deleteUser(userId as string , verifiedToken as JwtPayload)
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "User status updated successfully",
+    data: result,
+  });
+});
 
-    sendResponse(res, {
-        statusCode: httpStatus.OK,
-        success: true,
-        message: "Userd deleted successfully",
-        data:user
-    })
-})
+// export object-e add koro: updateUserStatus;
+
+// export object-e add koro: updateUserStatus
+const deleteUser = catchAsync(async (req: Request, res: Response) => {
+  await userService.deleteUser(
+    req.params.id as string,
+    req.user as JwtPayload
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "User deleted successfully",
+    data: null,
+  });
+});
+
+// export object-e add koro: deleteUser
 
 
 
@@ -96,9 +92,9 @@ const deleteUser = catchAsync( async(req: Request, res: Response) => {
 export const UserControllers = {
     createUser,
     getAllUsers,
-    getAllUsersN,
+   
     getSingleUser,
     getMe,
-    // updateUser,
+   updateUserStatus,
     deleteUser
 }

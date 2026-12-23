@@ -1,12 +1,13 @@
 import { JwtPayload } from "jsonwebtoken";
 import { envConfig } from "../../config/env";
 import AppError from "../../errorHelpers/appError";
-import { IAuthProvider, IUser, Role } from "./user.interface";
+import { IAuthProvider, IsActive, IUser, Role } from "./user.interface";
 import { User } from "./user.model";
 import bcrypt from "bcryptjs"
 import httpStatus from "http-status-codes"
 import { QueryBuilder } from "../../utils/queryBuilder";
 import { userSearchableFields } from "./user.contants";
+import mongoose from "mongoose";
 
 const createUser = async(payload: Partial<IUser>) => {
     const {email, password, ...rest} = payload
@@ -33,35 +34,27 @@ return user
 
 
 const getAllUsers = async (query: Record<string, string>) => {
-  const queryBuilder = new QueryBuilder(User.find(), query);
-  const users = await queryBuilder
-  .search(userSearchableFields)
-  .filter()
-  .sort()
-  .fields()
-  .paginate()
-  
+  const queryBuilder = new QueryBuilder(
+    // age: User.find()
+    User.find({ isDeleted: { $ne: true } }).select("-password"),
+    query
+  );
 
-  // const meta = await queryBuilder.getMeta();
+  const users = queryBuilder
+    .search(userSearchableFields)
+    .filter()
+    .sort()
+    .fields()
+    .paginate();
 
   const [data, meta] = await Promise.all([
     users.build(),
-    queryBuilder.getMeta()
-
+    queryBuilder.getMeta(),
   ]);
 
-  return {
-   data,
-   meta
-  };
-}
-const getAllUsersN = async () => {
-  const users = await User.find();
-  return {
-    data: users,
-    
-  };
-}
+  return { data, meta };
+};
+
   
 
 const getSingleUser = async(slug: string) => {
@@ -76,101 +69,92 @@ const getMe = async (userId:string) => {
   };
 };
 
-// const updateUser = async(userId: string, payload: Partial<IUser>, decodedToken: JwtPayload) => {
-//    const isUserExist = await User.findById(userId)
 
-//    if(!isUserExist){
-//     throw new AppError(httpStatus.BAD_REQUEST, "User does not exist")
-// }
+const updateUserStatus = async (
+  userId: string,
+  payload: { isActive: IsActive },
+  decodedToken: JwtPayload
+) => {
+  if (!mongoose.isValidObjectId(userId)) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Invalid user id");
+  }
 
-//  if(payload.role){
-//     if(payload.role === Role.USER || decodedToken.role === Role.USER){
-//        throw new AppError(httpStatus.BAD_REQUEST, "You're not authorized")
-    
-//    }
-// if(payload.role === Role.SUPER_ADMIN || decodedToken.role === Role.ADMIN){
-//        throw new AppError(httpStatus.BAD_REQUEST, "You're not authorized")
-    
-//    }
-  
-//  }
-   
-//  if(payload.isActive || payload.isDeleted){
-//     throw new AppError(httpStatus.BAD_REQUEST, "You're not authorized")
-//  }
+  const targetUser = await User.findById(userId);
+
+  if (!targetUser || targetUser.isDeleted) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found");
+  }
+
+  // nijer status nijei change korte parbe na (nijeke block kore lockout)
+  if (targetUser._id.toString() === decodedToken.userId) {
+    throw new AppError(httpStatus.BAD_REQUEST, "You cannot change your own status");
+  }
+
+  // super admin-er status keu change korte parbe na
+  if (targetUser.role === Role.SUPER_ADMIN) {
+    throw new AppError(httpStatus.FORBIDDEN, "Super admin status cannot be changed");
+  }
+
+  // admin-er status sudhu super admin change korte parbe
+  if (targetUser.role === Role.ADMIN && decodedToken.role !== Role.SUPER_ADMIN) {
+    throw new AppError(httpStatus.FORBIDDEN, "Only super admin can change an admin's status");
+  }
+
+  return User.findByIdAndUpdate(
+    userId,
+    { isActive: payload.isActive },
+    { new: true, runValidators: true }
+  ).select("-password");
+};
+
+// export object-e add koro: updateUserStatus
 
 
-
-//  const updateUser = await User.findByIdAndUpdate(userId, payload, {new: true,runValidators:true})
-//  return updateUser
-// }
-
-
-// const updateUser = async (
-//   userId: string,
-//   payload: Partial<IUser>,
-//   decodedToken: JwtPayload
-// ) => {
-//   // User can update only their own profile
-//   if (decodedToken.role === Role.USER && userId !== decodedToken.userId) {
-//     throw new AppError(httpStatus.FORBIDDEN, "You're not authorized");
-//   }
-
-//   const ifUserExist = await User.findById(userId);
-
-//   if (!ifUserExist) {
-//     throw new AppError(httpStatus.NOT_FOUND, "User Not Found");
-//   }
-// console.log(payload, "from user services")
-//   const data = {
-//     name: payload.name,
-//     picture:payload.picture
-//   }
-//  console.log(data,"data from user update serivce")
-// //   const newUpdatedUser = await User.findByIdAndUpdate(
-// //     userId,
-// //     data,
-// //     {
-// //       new: true,
-// //       runValidators: true,
-// //     }
-// //   );
-
-// //   return newUpdatedUser;
-// };
 
 const deleteUser = async (userId: string, decodedToken: JwtPayload) => {
-   
-    if(decodedToken.role === Role.USER){
-        
-            throw new AppError(httpStatus.BAD_REQUEST, "You're not authorized")
-            
-        }
-        
-        if(decodedToken.role !== Role.ADMIN && decodedToken.role !== Role.SUPER_ADMIN){
-        throw new AppError(httpStatus.BAD_REQUEST, "You're not authorized")
+  if (!mongoose.isValidObjectId(userId)) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Invalid user id");
+  }
 
-    }
+  const targetUser = await User.findById(userId);
 
-    const ifUserExist = await User.findById(userId);
+  if (!targetUser || targetUser.isDeleted) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found");
+  }
 
-    if (!ifUserExist) {
-        throw new AppError(httpStatus.NOT_FOUND, "User Not Found")
-    }
+  // nijeke delete kora jabe na
+  if (targetUser._id.toString() === decodedToken.userId) {
+    throw new AppError(httpStatus.BAD_REQUEST, "You cannot delete your own account");
+  }
 
-    const delUser = await User.findByIdAndDelete(userId)
+  // super admin keu delete korte parbe na
+  if (targetUser.role === Role.SUPER_ADMIN) {
+    throw new AppError(httpStatus.FORBIDDEN, "Super admin cannot be deleted");
+  }
 
-  return delUser
+  // admin-ke sudhu super admin delete korte parbe
+  if (targetUser.role === Role.ADMIN && decodedToken.role !== Role.SUPER_ADMIN) {
+    throw new AppError(httpStatus.FORBIDDEN, "Only super admin can delete an admin");
+  }
 
-}
+  await User.findByIdAndUpdate(userId, {
+  isDeleted: true,
+  deletedAt: new Date(),
+  deletedBy: decodedToken.userId, // tomar JWT-r field naam onujayi
+});
+
+  return null;
+};
+
+// export object-e add koro: deleteUser
 
 
 export const userService = {
     createUser,
     getAllUsers,
-    getAllUsersN,
+   
     getSingleUser,
     getMe,
-    // updateUser,
+    updateUserStatus,
     deleteUser
 }
