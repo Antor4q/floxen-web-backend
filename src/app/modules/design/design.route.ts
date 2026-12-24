@@ -39,7 +39,7 @@ router.get(
 );
 
 // ---------- Public ----------
-router.get("/all-design", DesignControler.getAllDesign);
+router.get("/all-designs", DesignControler.getPublicDesigns);
 router.get("/single-design/:slug", DesignControler.getSingleDesign);
 
 // ---------- Logged-in user ----------

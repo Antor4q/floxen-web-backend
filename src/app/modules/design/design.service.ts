@@ -16,6 +16,7 @@ import { User } from "../user/user.model";
 
 import { designSearchbleFields } from "./design.contants";
 import { QueryBuilder } from "../../utils/queryBuilder";
+import { buildPublicDesignQuery } from "../../utils/designQuery";
 
 type UploadedFiles = Record<string, Express.Multer.File[]> | undefined;
 
@@ -104,35 +105,25 @@ const getAllDesignAdmin = async (query: Record<string, string>) => {
 // ------------------------------------------------------------------
 // GET ALL (public: shudhu PUBLISHED, prompt/source chhara)
 // ------------------------------------------------------------------
-const getAllDesign = async (query: Record<string, unknown>) => {
-  const page = Math.max(Number(query.page) || 1, 1);
-  const limit = Math.min(Number(query.limit) || 12, 50);
+const getPublicDesigns = async (query: Record<string, unknown>) => {
+  const queryBuilder = new QueryBuilder(
+    Design.find({ status: DesignStatus.PUBLISHED }).select("-prompt -sourceFile"),
+    buildPublicDesignQuery(query)
+  );
 
-  const filter: Record<string, unknown> = { status: DesignStatus.PUBLISHED };
-  if (query.category) filter.category = query.category;
-  if (query.search) {
-    // regex special char escape, nahole user input diye regex break/ReDoS hote pare
-    const safe = String(query.search)
-      .slice(0, 100)
-      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    filter.title = { $regex: safe, $options: "i" };
-  }
+  const designs = queryBuilder
+    .search(designSearchbleFields)
+    .filter()
+    .sort()
+    .paginate();
 
-  const [designs, total] = await Promise.all([
-    Design.find(filter)
-      .populate("author", "name avatar")
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit),
-    Design.countDocuments(filter),
+  const [data, meta] = await Promise.all([
+    designs.build(),
+    queryBuilder.getMeta(),
   ]);
 
-  return {
-    designs,
-    meta: { page, limit, total, totalPage: Math.ceil(total / limit) },
-  };
+  return { data, meta };
 };
-
 // ------------------------------------------------------------------
 // GET SINGLE (modal: prompt shoho, sourceFile chhara)
 // ------------------------------------------------------------------
@@ -258,11 +249,7 @@ const getDesignStats = async () => {
   return stats;
 };
 
-// export object-e getDesignStats add koro
-export const DesignService = {
-  // ...ager gulo
-  getDesignStats,
-};
+
 
 // ------------------------------------------------------------------
 // DOWNLOAD (access check + signed, expiring link)
@@ -297,7 +284,7 @@ const downloadDesign = async (slug: string, decodedToken: JwtPayload) => {
 
 export const DesignServices = {
   createDesign,
-  getAllDesign,
+  getPublicDesigns,
   getAllDesignAdmin,
   getSingleDesign,
   getDesignStats,

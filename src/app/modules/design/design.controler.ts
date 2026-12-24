@@ -32,16 +32,18 @@ const getAllDesignAdmin = catchAsync(async (req: Request, res: Response) => {
   });
 });
 // ----done----
-const getAllDesign = catchAsync(async (req: Request, res: Response) => {
-  const result = await DesignServices.getAllDesign(req.query);
+const getPublicDesigns = catchAsync(async (req: Request, res: Response) => {
+  const result = await DesignServices.getPublicDesigns(req.query);
+
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
     message: "Designs retrieved successfully",
-    data: result.designs,
-    meta: result.meta, // sendResponse e meta support na thakle add koro
+    data: result.data,
+    meta: result.meta,
   });
 });
+
 
 const getSingleDesign = catchAsync(async (req: Request, res: Response) => {
   const design = await DesignServices.getSingleDesign(req.params.slug as string);
@@ -109,7 +111,7 @@ const downloadDesign = catchAsync(async (req: Request, res: Response) => {
 
 export const DesignControler = {
   createDesign,
-  getAllDesign,
+  getPublicDesigns,
   getAllDesignAdmin,
   getSingleDesign,
   getDesignStats,
